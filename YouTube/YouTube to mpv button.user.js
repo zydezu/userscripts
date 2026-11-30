@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         YouTube to mpv button
-// @version      v1.6
+// @version      v1.7
 // @namespace    zydezu
 // @description  Open YouTube links in mpv (title button + right-click menu)
 // @match        https://*.youtube.com/*
@@ -124,7 +124,8 @@
 
     function openInMpv(url) {
         const a = document.createElement('a');
-        a.href = 'mpv://' + encodeURIComponent(url);
+        const base64url = btoa(url).replace(/\//g, "_").replace(/\+/g, "-").replace(/\=/g, "");
+        a.href = 'mpv-handler://play/' + base64url;
         a.click();
     }
 
