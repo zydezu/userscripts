@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Youtube Frame Capture
 // @namespace    https://github.com/stroncis
-// @version      0.2
+// @version      0.3
 // @description  Captures current frame of the video and lets to disable any UI elements that overlay video.
 // @author       Martynas Shnaresys
 // @match        https://*.youtube.com/*
@@ -399,7 +399,7 @@ const updateContainerAfterSave = linkElement => {
 
     const imageContainer = linkElement.offsetParent;
     imageContainer.saved = true;
-    imageContainer.style.opacity = '0.34567890';
+    imageContainer.style.opacity = '0.5';
 };
 
 /**
@@ -427,13 +427,26 @@ const getImageName = element => {
  */
 const createStatusOverlay = (message, isSuccess = true) => {
     const overlay = createOverlayTextElement();
-    overlay.style.top = '50%';
+    overlay.style.top = '4px';
     overlay.style.left = '50%';
-    overlay.style.transform = 'translate(-50%, -50%)';
-    overlay.style['background-color'] = isSuccess ? 'rgba(0, 128, 0, 0.9)' : 'rgba(128, 0, 0, 0.9)';
+    overlay.style.margin = '0';
+    overlay.style.transform = 'translateX(-50%)';
+    overlay.style['background-color'] = isSuccess ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)';
+    overlay.style.color = '#fff';
+    overlay.style.padding = '4px 10px';
+    overlay.style['min-height'] = '0';
+    overlay.style['border-radius'] = '4px';
+    overlay.style['font-size'] = '1rem';
+    overlay.style['font-weight'] = '700';
+    overlay.style['letter-spacing'] = '0.3px';
+    overlay.style['line-height'] = '1.2';
+    overlay.style['white-space'] = 'nowrap';
+    overlay.style.border = '1px solid rgba(255, 255, 255, 0.18)';
+    overlay.style['box-shadow'] = '0 2px 10px rgba(0, 0, 0, 0.45)';
+    overlay.style['backdrop-filter'] = 'blur(6px)';
     overlay.style['z-index'] = '1000';
     overlay.style.opacity = '0';
-    overlay.style.transition = 'opacity 0.3s ease-in-out';
+    overlay.style.transition = 'opacity 0.25s ease-in-out';
 
     const text = document.createTextNode(message);
     overlay.appendChild(text);
@@ -467,19 +480,28 @@ const showStatusMessage = (container, message, isSuccess = true) => {
 };
 
 /**
+ * Sets the busy state of an icon overlay while an operation is in progress.
+ *
+ * @param {HTMLElement} overlay Clickable icon overlay
+ * @param {boolean} busy Whether the overlay's action is running
+ */
+const setOverlayBusy = (overlay, busy) => {
+    overlay.style.cursor = busy ? 'wait' : 'pointer';
+    overlay.style.opacity = busy ? '0.5' : '1';
+};
+
+/**
  * Downloads image on click event.
  *
  * @param {Event} event click event
  **/
 const saveImageEventHandler = event => {
     event.preventDefault();
-    const target = event.target;
+    const target = event.currentTarget;
     const linkElement = target.offsetParent;
     const imageContainer = linkElement.offsetParent;
 
-    target.style.cursor = 'wait';
-    target.textContent = 'Saving...';
-    target.style.opacity = '0.7';
+    setOverlayBusy(target, true);
 
     try {
         const imageElement = linkElement.firstChild.firstChild;
@@ -491,16 +513,12 @@ const saveImageEventHandler = event => {
 
         setTimeout(() => {
             updateContainerAfterSave(linkElement);
-            target.textContent = 'Save';
-            target.style.cursor = 'pointer';
-            target.style.opacity = '0.5';
+            setOverlayBusy(target, false);
             showStatusMessage(imageContainer, 'SAVED!', true);
         }, 100);
     } catch (error) {
         console.error('#YtGr4 Save failed:', error);
-        target.textContent = 'Save';
-        target.style.cursor = 'pointer';
-        target.style.opacity = '1';
+        setOverlayBusy(target, false);
         showStatusMessage(imageContainer, 'FAILED!', false);
     }
 };
@@ -513,7 +531,7 @@ const saveImageEventHandler = event => {
 const removeImageEventHandler = event => {
     event.preventDefault();
     const screenshotStrip = document.querySelector('#screenshot-strip');
-    const imageContainer = event.target.offsetParent.offsetParent;
+    const imageContainer = event.currentTarget.offsetParent.offsetParent;
     const singleScreenshot = screenshotStrip.childElementCount === 1;
     singleScreenshot ? screenshotStrip.remove() : imageContainer.remove();
 };
@@ -560,74 +578,19 @@ const createOverlayTextElement = (data = {}) => {
 };
 
 /**
- * Creates overlay displaying captured frame time in video.
+ * Creates overlay displaying the captured image resolution.
  *
- * @param {number} time frame time location in video
+ * @param {number} width frame width
+ * @param {number} height frame height
  *
- * @returns {HTMLAnchorElement} Returns clickable time overlay link element
+ * @returns {HTMLParagraphElement} Returns resolution overlay element
  */
-const createTimeOverlayElement = time => {
-    const timeLink = document.createElement('a');
-    const timestampSeconds = Math.trunc(time);
-    const currentUrl = new URL(location.href);
-    currentUrl.searchParams.set('t', `${timestampSeconds}s`);
-    timeLink.href = currentUrl.toString();
-    timeLink.addEventListener('click', event => {
-        event.preventDefault();
-        metaData.seekingByScript = true;
-        window.history.pushState(null, '', timeLink.href);
-        const videoElement = document.querySelector('.video-stream');
-        if (videoElement) {
-            videoElement.currentTime = timestampSeconds;
-            console.log(`#YtGr4 Seeked to ${timestampSeconds}s`);
-        } else {
-            console.warn('#YtGr4 Video element not found for seeking');
-            metaData.seekingByScript = false;
-        }
-    });
-    timeLink.style.position = 'absolute';
-    timeLink.style.bottom = '0';
-    timeLink.style.right = '0';
-    timeLink.style.margin = '4px';
-    timeLink.style.color = 'var(--yt-sys-color-baseline--static-brand-white)';
-    timeLink.style['backdrop-filter'] = 'blur(4px)';
-    timeLink.style['background-color'] = 'var(--yt-sys-color-baseline--frosted-glass-desktop)';
-    timeLink.style.padding = '3px 4px';
-    timeLink.style['min-height'] = '12px';
-    timeLink.style['border-radius'] = '4px';
-    timeLink.style['text-shadow'] = '0px 0px 4px var(--yt-sys-color-baseline--overlay-background-solid)';
-    timeLink.style['font-size'] = 'var(--yt-badge-font-size,1.2rem)';
-    timeLink.style['font-weight'] = '500';
-    timeLink.style['line-height'] = 'var(--yt-badge-line-height-size,1.2rem)';
-    timeLink.style['letter-spacing'] = 'var(--yt-badge-letter-spacing,0.5px)';
-    timeLink.style.cursor = 'pointer';
-    timeLink.style['text-decoration'] = 'none';
-    timeLink.style.transition = 'background-color 0.2s ease';
-    timeLink.addEventListener('mouseenter', () => {
-        timeLink.style['background-color'] = 'var(--yt-sys-color-baseline--button-chip-background-hover)';
-    });
-    timeLink.addEventListener('mouseleave', () => {
-        timeLink.style['background-color'] = 'var(--yt-sys-color-baseline--overlay-background-heavy)';
-    });
-    const currentVideoTime = hoursMinutesSeconds(timestampSeconds);
-    timeLink.textContent = currentVideoTime;
-    timeLink.title = `Jump to ${currentVideoTime}`;
-    return timeLink;
-};
-
-/**
- * Creates overlay displaying height of the captured image.
- *
- * @param {number} height frame has
- *
- * @returns {HTMLParagraphElement} Returns image height overlay element
- */
-const createHeightOverlayElement = height => {
+const createResolutionOverlayElement = (width, height) => {
     const overlay = createOverlayTextElement();
     overlay.style.bottom = '0';
-    overlay.style.left = '0';
+    overlay.style.right = '0';
 
-    const text = document.createTextNode(`${height}px`);
+    const text = document.createTextNode(`${width}x${height}`);
     overlay.appendChild(text);
     return overlay;
 };
@@ -691,37 +654,126 @@ const createImageElement = base64img => {
  */
 const copyImageEventHandler = async event => {
     event.preventDefault();
-    const target = event.target;
+    const target = event.currentTarget;
     const linkElement = target.offsetParent;
     const imageContainer = linkElement.offsetParent;
 
-    target.style.cursor = 'wait';
-    target.textContent = 'Copying...';
-    target.style.opacity = '0.7';
+    setOverlayBusy(target, true);
 
     try {
-        const targetImageElement = target.offsetParent.firstChild.firstChild;
+        const targetImageElement = linkElement.firstChild.firstChild;
         const imageBase64Data = targetImageElement.src;
         const newImageElement = await createImageElement(imageBase64Data);
         const blob = await convertImageToBlob(newImageElement);
         const success = await writeBlobToClipboard(blob);
 
-        target.textContent = 'Copy';
-        target.style.cursor = 'pointer';
-        target.style.opacity = '0.5';
-
-        if (success) {
-            showStatusMessage(imageContainer, 'Copied!', true);
-        } else {
-            showStatusMessage(imageContainer, 'Failed to copy...', false);
-        }
+        setOverlayBusy(target, false);
+        showCopyResult(imageContainer, success);
     } catch (error) {
         console.error('#YtGr4 Copy operation failed:', error);
-        target.textContent = 'Copy';
-        target.style.cursor = 'pointer';
-        target.style.opacity = '1';
-        showStatusMessage(imageContainer, 'Failed to copy...', false);
+        setOverlayBusy(target, false);
+        showCopyResult(imageContainer, false);
     }
+};
+
+/**
+ * Creates an inline SVG icon from shape descriptors.
+ * Shapes are created with createElementNS to avoid TrustedHTML sinks.
+ *
+ * @param {Array<[string, Object]>} shapes SVG tag name and attributes pairs
+ *
+ * @returns {SVGSVGElement} icon element
+ */
+const createIconSvg = shapes => {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(namespace, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('width', '14');
+    icon.setAttribute('height', '14');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '2');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    icon.style.display = 'block';
+
+    shapes.forEach(([tag, attributes]) => {
+        const shape = document.createElementNS(namespace, tag);
+        Object.entries(attributes).forEach(([name, value]) => shape.setAttribute(name, value));
+        icon.appendChild(shape);
+    });
+
+    return icon;
+};
+
+/**
+ * Creates a clickable icon overlay with a tooltip.
+ *
+ * @param {Array<[string, Object]>} shapes SVG shapes to draw inside the icon
+ * @param {string} title Accessible name / hover tooltip
+ *
+ * @returns {HTMLParagraphElement} Returns icon overlay element
+ */
+const createIconOverlayElement = (shapes, title) => {
+    const overlay = createOverlayTextElement({ active: true });
+    overlay.style.transition = 'background-color 0.2s ease, opacity 0.2s ease';
+    overlay.title = title;
+    overlay.setAttribute('aria-label', title);
+    overlay.appendChild(createIconSvg(shapes));
+    return overlay;
+};
+
+/**
+ * Shows a green tick or red cross badge right over the Copy button.
+ *
+ * @param {HTMLElement} container Captured frame container
+ * @param {boolean} success Whether the copy succeeded
+ */
+const showCopyResult = (container, success) => {
+    const copyButton = container.querySelector('[data-action="copy"]');
+    if (!copyButton) return;
+
+    container.querySelectorAll('.copy-result').forEach(badge => badge.remove());
+
+    const badge = document.createElement('div');
+    badge.className = 'copy-result';
+    badge.style.position = 'absolute';
+    badge.style.top = copyButton.style.top;
+    badge.style.right = copyButton.style.right;
+    badge.style.margin = '4px';
+    badge.style.width = '22px';
+    badge.style.height = '20px';
+    badge.style.display = 'flex';
+    badge.style['align-items'] = 'center';
+    badge.style['justify-content'] = 'center';
+    badge.style['border-radius'] = '4px';
+    badge.style['background-color'] = success ? '#16a34a' : '#dc2626';
+    badge.style.color = '#fff';
+    badge.style['box-shadow'] = '0 1px 6px rgba(0, 0, 0, 0.5)';
+    badge.style['pointer-events'] = 'none';
+    badge.style['z-index'] = '1000';
+    badge.style.opacity = '0';
+    badge.style.transition = 'opacity 0.2s ease-in-out';
+    badge.title = success ? 'Copied!' : 'Failed to copy';
+    badge.setAttribute('aria-label', badge.title);
+
+    const shapes = success
+        ? [['polyline', { points: '20 6 9 17 4 12' }]]
+        : [
+            ['line', { x1: 18, y1: 6, x2: 6, y2: 18 }],
+            ['line', { x1: 6, y1: 6, x2: 18, y2: 18 }],
+        ];
+    badge.appendChild(createIconSvg(shapes));
+    container.appendChild(badge);
+
+    setTimeout(() => {
+        badge.style.opacity = '1';
+    }, 10);
+
+    setTimeout(() => {
+        badge.style.opacity = '0';
+        setTimeout(() => badge.remove(), 250);
+    }, 2e3);
 };
 
 /**
@@ -730,12 +782,16 @@ const copyImageEventHandler = async event => {
  * @returns {HTMLParagraphElement} Returns copy overlay element
  **/
 const createCopyOverlayElement = () => {
-    const overlay = createOverlayTextElement({ active: true });
+    const overlay = createIconOverlayElement(
+        [
+            ['rect', { x: 9, y: 9, width: 13, height: 13, rx: 2, ry: 2 }],
+            ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+        ],
+        'Copy image'
+    );
     overlay.style.top = '0';
     overlay.style.right = '0';
-
-    const text = document.createTextNode('Copy');
-    overlay.appendChild(text);
+    overlay.setAttribute('data-action', 'copy');
 
     overlay.addEventListener('click', copyImageEventHandler, false);
 
@@ -750,12 +806,16 @@ const createCopyOverlayElement = () => {
  * @returns {HTMLParagraphElement} Returns save overlay element
  */
 const createSaveOverlayElement = time => {
-    const overlay = createOverlayTextElement({ active: true });
-    overlay.style.top = '20px'; // 4+12+4
+    const overlay = createIconOverlayElement(
+        [
+            ['path', { d: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z' }],
+            ['polyline', { points: '17 21 17 13 7 13 7 21' }],
+            ['polyline', { points: '7 3 7 8 15 8' }],
+        ],
+        'Save image'
+    );
+    overlay.style.top = '24px'; // below the copy icon
     overlay.style.right = '0';
-
-    const text = document.createTextNode('Save');
-    overlay.appendChild(text);
 
     const currentVideoTime = hoursMinutesSeconds(Math.trunc(time));
     const timeString = currentVideoTime.split(':').join('_');
@@ -771,12 +831,17 @@ const createSaveOverlayElement = time => {
  * @returns {HTMLParagraphElement} overlay element to remove frame from strip
  **/
 const createRemoveOverlayElement = () => {
-    const overlay = createOverlayTextElement({ active: true });
+    const overlay = createIconOverlayElement(
+        [
+            ['polyline', { points: '3 6 5 6 21 6' }],
+            ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+            ['line', { x1: 10, y1: 11, x2: 10, y2: 17 }],
+            ['line', { x1: 14, y1: 11, x2: 14, y2: 17 }],
+        ],
+        'Remove frame'
+    );
     overlay.style.top = '0';
     overlay.style.left = '0';
-
-    const text = document.createTextNode('Remove');
-    overlay.appendChild(text);
 
     overlay.addEventListener('click', removeImageEventHandler, false);
 
@@ -811,7 +876,6 @@ const waitForElement = selector => {
 
 /**
  * Creates screenshot image container.
- * Adds event listeners for image opacity.
  *
  * @param {number} time - time of the frame
  *
@@ -824,17 +888,8 @@ const createImageContainer = time => {
     element.style['margin-right'] = '8px';
     element.style.height = '78.75px';
     element.style.width = '140px';
-    element.style.opacity = '0.85';
-    element.style.transition = 'opacity 0.25s';
+    element.style.opacity = '0.8';
     element.id = `screenshot-${generateElementId(6)}-${time}`;
-
-    element.addEventListener('mouseenter', () => {
-        element.style.opacity = '1';
-    });
-
-    element.addEventListener('mouseleave', () => {
-        element.style.opacity = element.saved ? '0.3' : '0.9';
-    });
 
     return element;
 };
@@ -880,12 +935,10 @@ const getImageElement = canvas => {
     const element = document.createElement('img');
     element.style.display = 'block';
     element.style['margin-right'] = '4px';
-    element.style.cursor = 'pointer';
+    element.style.cursor = 'default';
     element.src = getImageBase64(canvas);
     element.alt = 'Captured frame';
     element.width = '140';
-
-    element.addEventListener('click', openImageModal);
 
     return element;
 };
@@ -908,13 +961,13 @@ const createImageHolder = () => {
  *
  * @param {number} time captured frame time position
  * @param {number} width captured frame width
+ * @param {number} height captured frame height
  *
  * @returns {HTMLDivElement}
  */
-const createOverlaysHolder = (time, height) => {
+const createOverlaysHolder = (time, width, height) => {
     const element = document.createElement('div');
-    element.appendChild(createTimeOverlayElement(time));
-    element.appendChild(createHeightOverlayElement(height));
+    element.appendChild(createResolutionOverlayElement(width, height));
     element.appendChild(createCopyOverlayElement());
     element.appendChild(createSaveOverlayElement(time));
     element.appendChild(createRemoveOverlayElement());
@@ -927,13 +980,13 @@ const createOverlaysHolder = (time, height) => {
  * @param {CanvasImage} frame frame data with time and image
  */
 const addImageToStrip = async frame => {
-    const { canvas, time, height } = frame;
+    const { canvas, width, time, height } = frame;
 
     const image = getImageElement(canvas);
     const imageHolder = createImageHolder();
     imageHolder.appendChild(image);
 
-    const overlaysHolder = createOverlaysHolder(time, height);
+    const overlaysHolder = createOverlaysHolder(time, width, height);
     imageHolder.appendChild(overlaysHolder);
 
     const activeLink = createActiveLink();
@@ -944,6 +997,12 @@ const addImageToStrip = async frame => {
 
     const stripContainer = await waitForElement('#screenshot-strip');
     stripContainer.appendChild(imageContainer);
+
+    // Keep the newest frame in view once the strip scrolls sideways
+    const maxScrollLeft = stripContainer.scrollWidth - stripContainer.clientWidth;
+    if (maxScrollLeft > 0) stripContainer.scrollLeft = maxScrollLeft;
+
+    return imageContainer;
 };
 
 /**
@@ -968,7 +1027,7 @@ const addDefaultThumbnail = async () => {
     const width = metaData.thumbnail.width;
     const height = metaData.thumbnail.height;
     const canvas = getCanvas({ image: metaData.thumbnail, width, height });
-    addImageToStrip({ canvas, height, time: 0 });
+    addImageToStrip({ canvas, width, height, time: 0 });
 };
 
 /**
@@ -997,11 +1056,17 @@ const getScreenshotImage = async isResized => {
 
     const screenshotStripExists = document.querySelector('#screenshot-strip');
     if (!screenshotStripExists) await initScreenshotStrip();
-    addImageToStrip(frame);
+    const imageContainer = await addImageToStrip(frame);
 
-    // auto-copy to clipboard
+    // auto-copy to clipboard, retrying up to 3 times
     const blob = await new Promise(resolve => frame.canvas.toBlob(resolve));
-    await writeBlobToClipboard(blob);
+    let success = false;
+    for (let attempt = 0; attempt < 3 && !success; attempt++) {
+        success = await writeBlobToClipboard(blob);
+    }
+
+    // Always show the COPY success/fail badge over the copy button, including for auto-copy
+    showCopyResult(imageContainer, success);
 
     return null;
 };
@@ -1134,126 +1199,3 @@ const startDOMObserver = () => {
 function consoleGlobals() {
     console.log('#YtGr4 globals:', metaData);
 }
-
-/**
- * Creates a modal overlay for full-size image preview.
- *
- * @param {string} imageSrc The base64 image source
- * @returns {HTMLDivElement} Modal container element
- */
-const createImageModal = (imageSrc) => {
-    const modal = document.createElement('div');
-    modal.id = 'image-modal';
-    modal.style.position = 'fixed';
-    modal.style.top = '0';
-    modal.style.left = '0';
-    modal.style.width = '100%';
-    modal.style.height = '100%';
-    modal.style['background-color'] = 'var(--yt-sys-color-baseline--themed-overlay-background)';
-    modal.style.zIndex = '10000';
-    modal.style.display = 'flex';
-    modal.style['align-items'] = 'center';
-    modal.style['justify-content'] = 'center';
-    modal.style.opacity = '0';
-    modal.style.transition = 'opacity 0.1s ease-in-out';
-
-    const modalContent = document.createElement('div');
-    modalContent.style.position = 'relative';
-    modalContent.style['max-width'] = '90%';
-    modalContent.style['max-height'] = '90%';
-
-    const fullImage = document.createElement('img');
-    fullImage.src = imageSrc;
-    fullImage.style['max-width'] = '100%';
-    fullImage.style['max-height'] = '90vh';
-    fullImage.style['object-fit'] = 'contain';
-    fullImage.style['border-radius'] = '4px';
-    fullImage.style['box-shadow'] = '0 8px 32px var(--yt-sys-color-baseline--shadow-medium)';
-    fullImage.style.display = 'block';
-
-    const closeButton = document.createElement('div');
-    closeButton.textContent = '×';
-    closeButton.style.position = 'absolute';
-    closeButton.style.top = '-16px';
-    closeButton.style.right = '-16px';
-    closeButton.style['font-size'] = '20px';
-    closeButton.style['line-height'] = '1';
-    closeButton.style.color = 'var(--yt-sys-color-baseline--text-primary)';
-    closeButton.style['background-color'] = 'var(--yt-sys-color-baseline--overlay-background-heavy)';
-    closeButton.style.width = '32px';
-    closeButton.style.height = '32px';
-    closeButton.style['border-radius'] = '50%';
-    closeButton.style.display = 'flex';
-    closeButton.style['align-items'] = 'center';
-    closeButton.style['justify-content'] = 'center';
-    closeButton.style.cursor = 'pointer';
-    closeButton.style.transition = 'background-color 0.2s ease';
-    closeButton.addEventListener('mouseenter', () => {
-        closeButton.style['background-color'] = 'var(--yt-sys-color-baseline--button-chip-background-hover)';
-    });
-    closeButton.addEventListener('mouseleave', () => {
-        closeButton.style['background-color'] = 'var(--yt-sys-color-baseline--overlay-background-heavy)';
-    });
-
-    modalContent.appendChild(fullImage);
-    modalContent.appendChild(closeButton);
-    modal.appendChild(modalContent);
-    return modal;
-};
-
-/**
- * Shows the image modal with fade-in animation.
- *
- * @param {HTMLDivElement} modal The modal element to show
- */
-const showModal = modal => {
-    document.body.appendChild(modal);
-    setTimeout(() => {
-        modal.style.opacity = '1';
-    }, 10);
-};
-
-/**
- * Hides and removes the image modal.
- *
- * @param {HTMLDivElement} modal The modal element to hide
- */
-const hideModal = modal => {
-    modal.style.opacity = '0';
-    setTimeout(() => {
-        if (modal.parentNode) {
-            modal.parentNode.removeChild(modal);
-        }
-    }, 300);
-};
-
-/**
- * Handles click on image to open modal preview.
- *
- * @param {Event} event Click event on the image
- */
-const openImageModal = event => {
-    event.preventDefault();
-    event.stopPropagation();
-
-    const imageElement = event.target;
-    const imageSrc = imageElement.src;
-
-    const imageContainer = imageElement.closest('[id^="screenshot-"]');
-
-    const modal = createImageModal(imageSrc);
-
-    modal.addEventListener('click', () => {
-        hideModal(modal);
-    });
-
-    const escHandler = event => {
-        if (event.key === 'Escape') {
-            hideModal(modal);
-            document.removeEventListener('keydown', escHandler);
-        }
-    };
-    document.addEventListener('keydown', escHandler);
-
-    showModal(modal);
-};
