@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         YouTube to mpv button
-// @version      v1.6
+// @version      v1.7
 // @namespace    zydezu
 // @description  Open YouTube links in mpv (title button + right-click menu)
 // @match        https://*.youtube.com/*
@@ -64,7 +64,6 @@
     const btnStyle = document.createElement('style');
     btnStyle.textContent = `
         .mpv-icon-btn {
-             transition: background-color 0.12s ease, transform 0.08s ease;
              position: relative;
              z-index: 100;
              pointer-events: auto;
@@ -73,7 +72,6 @@
             background: var(--yt-spec-badge-chip-background-hover, #3f3f3f) !important;
         }
         .mpv-icon-btn:active {
-            transform: scale(0.88);
             background: var(--yt-spec-badge-chip-background-hover, #4a4a4a) !important;
         }
         .mpv-icon-btn:active svg {
