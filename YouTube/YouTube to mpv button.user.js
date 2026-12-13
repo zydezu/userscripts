@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         YouTube to mpv button
-// @version      v1.8
+// @version      v1.9
 // @namespace    zydezu
 // @description  Open YouTube links in mpv (title button + right-click menu)
 // @match        https://*.youtube.com/*
@@ -42,7 +42,7 @@
         g.appendChild(circle);
 
         const tri = document.createElementNS(SVG_NS, 'path');
-        tri.setAttribute('d', 'M 22 18 Q 20 30 22 42 Q 31 38 40 30 Q 31 22 22 18 Z');
+        tri.setAttribute('d', 'M 24 18 Q 22 30 24 42 Q 33 38 42 30 Q 33 22 24 18 Z');
         tri.setAttribute('fill', '#ffffff');
         tri.setAttribute('stroke', 'none');
         g.appendChild(tri);
@@ -69,16 +69,12 @@
              position: relative;
              z-index: 100;
              pointer-events: auto;
-             box-sizing: border-box;
-             box-shadow: 0 1px 2px rgba(0,0,0,0.35);
-             border: 1px solid rgba(255,255,255,0.12) !important;
         }
         .mpv-icon-btn:hover {
-            background: rgba(192,132,252,0.20) !important;
-            border-color: rgba(192,132,252,0.45) !important;
+            background: var(--yt-spec-badge-chip-background-hover, #3f3f3f) !important;
         }
         .mpv-icon-btn:active {
-            background: rgba(192,132,252,0.32) !important;
+            background: var(--yt-spec-badge-chip-background-hover, #4a4a4a) !important;
         }
     `;
     document.head.appendChild(btnStyle);
