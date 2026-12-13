@@ -10,6 +10,8 @@
 // @grant        GM_setClipboard
 // @grant        unsafeWindow
 // @license      MIT
+// @downloadURL  https://raw.githubusercontent.com/zydezu/userscripts/main/YouTube/Youtube%20Frame%20Capture.user.js
+// @updateURL    https://raw.githubusercontent.com/zydezu/userscripts/main/YouTube/Youtube%20Frame%20Capture.user.js
 // ==/UserScript==
 
 const metaData = {

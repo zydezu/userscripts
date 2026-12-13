@@ -8,6 +8,8 @@
 // @match        https://x.com/*
 // @icon         https://boysare.moe/assets/brand/status.jpg
 // @grant        none
+// @downloadURL  https://raw.githubusercontent.com/zydezu/userscripts/main/Twitter/embed.boysare.moe%20Copy%20to%20Clipboard%20Button.user.js
+// @updateURL    https://raw.githubusercontent.com/zydezu/userscripts/main/Twitter/embed.boysare.moe%20Copy%20to%20Clipboard%20Button.user.js
 // ==/UserScript==
 
 (function () {

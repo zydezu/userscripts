@@ -7,6 +7,8 @@
 // @match        https://twitter.com/*
 // @run-at       document-idle
 // @grant        none
+// @downloadURL  https://raw.githubusercontent.com/zydezu/userscripts/main/Twitter/X%20reply%20nuker.user.js
+// @updateURL    https://raw.githubusercontent.com/zydezu/userscripts/main/Twitter/X%20reply%20nuker.user.js
 // ==/UserScript==
 
 (function () {

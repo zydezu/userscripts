@@ -7,6 +7,8 @@
 // @run-at       document-idle
 // @grant        none
 // @icon         https://raw.githubusercontent.com/mpv-player/mpv/refs/heads/master/etc/mpv-icon.ico
+// @downloadURL  https://raw.githubusercontent.com/zydezu/userscripts/main/YouTube/YouTube%20to%20mpv%20button.user.js
+// @updateURL    https://raw.githubusercontent.com/zydezu/userscripts/main/YouTube/YouTube%20to%20mpv%20button.user.js
 // ==/UserScript==
 
 (function () {
