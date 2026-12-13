@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         YouTube to mpv button
-// @version      v1.9
+// @version      1.9
 // @namespace    zydezu
 // @description  Open YouTube links in mpv (title button + right-click menu)
 // @match        https://*.youtube.com/*
